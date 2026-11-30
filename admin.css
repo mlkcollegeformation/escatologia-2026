@@ -28,3 +28,8 @@
 .metrics>.metric-filter:focus-visible{outline:3px solid #f2dba9;outline-offset:3px}
 .metrics>.metric-filter small{display:block;color:#c9c7c2;margin-top:9px;font-size:10px;line-height:1.4}
 @media(max-width:750px){.metrics>.metric-filter,.metrics>.metric-revenue{padding:15px}.metrics>.metric-filter.active{padding:14px}.metrics>.metric-filter strong,.metrics>.metric-revenue strong{font-size:23px}}
+
+/* Cinco indicadores, incluindo convidados indicados */
+.metrics{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:1000px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:750px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
