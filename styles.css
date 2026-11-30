@@ -150,3 +150,5 @@
 
 /* Respeitar a expiração automática da promoção em todos os dispositivos */
 #open-couple-registration[hidden],#couple-extra-fields[hidden],#couple-promo-price[hidden]{display:none!important}
+
+#guest-pix-upload-field[hidden]{display:none!important}
