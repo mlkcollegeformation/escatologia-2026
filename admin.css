@@ -33,3 +33,17 @@
 .metrics{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media(max-width:1000px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:750px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Barra de rolagem horizontal permanentemente acessível no topo e no rodapé */
+.table-scroll-hint{display:flex;justify-content:space-between;gap:12px;align-items:center;color:#e7c888;font:700 11px Montserrat,Arial,sans-serif;letter-spacing:.06em;margin:18px 0 8px}
+.table-scroll-top{width:100%;height:23px;overflow-x:scroll;overflow-y:hidden;scrollbar-gutter:stable;background:#162238;border:1px solid #917547;border-radius:5px 5px 0 0;overscroll-behavior-x:contain}
+.table-scroll-top>div{height:2px;min-width:1850px}
+.table-scroll{width:100%;overflow-x:scroll!important;overflow-y:visible;scrollbar-gutter:stable;border:1px solid var(--line);border-top:0;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.table-scroll table{width:100%;min-width:1850px;table-layout:auto}
+.table-scroll th:last-child,.table-scroll td:last-child{min-width:165px}
+.table-scroll th:nth-last-child(2),.table-scroll td:nth-last-child(2){min-width:115px}
+.table-scroll-top::-webkit-scrollbar,.table-scroll::-webkit-scrollbar{height:14px}
+.table-scroll-top::-webkit-scrollbar-track,.table-scroll::-webkit-scrollbar-track{background:#0d1423;border-radius:7px}
+.table-scroll-top::-webkit-scrollbar-thumb,.table-scroll::-webkit-scrollbar-thumb{background:#d5b16b;border-radius:7px;border:2px solid #0d1423}
+.table-scroll-top,.table-scroll{scrollbar-color:#d5b16b #0d1423;scrollbar-width:auto}
+@media(max-width:750px){.table-scroll-hint{font-size:10px;line-height:1.5;flex-wrap:wrap}}
