@@ -91,7 +91,21 @@ function render(){
   const cell=(value)=>{const td=document.createElement("td");td.textContent=clean(value);tr.append(td);return td};
   const code=cell(r.registration_code);code.className="registration-code";
   const person=cell(r.full_name);person.className="registration-name";
-  const payment=cell(r.payment_method==="entrance"?"Na entrada":"PIX");payment.className="registration-payment";
+  const payment=cell("");payment.className="registration-payment";
+  const paymentName=document.createElement("span");
+  paymentName.textContent=r.payment_method==="entrance"?"Na entrada":"PIX";
+  payment.append(paymentName);
+  const proofButton=document.createElement("button");proofButton.type="button";proofButton.className="registration-proof-toggle";
+  proofButton.textContent=r.payment_method==="entrance"?(r.entrance_receipt_path?"VER / ANEXAR":"ANEXAR COMPROVANTE"):(r.receipt_path?"VER COMPROVANTE":"SEM COMPROVANTE");
+  proofButton.disabled=r.payment_method==="pix"&&!r.receipt_path;
+  if(r.payment_method==="pix"&&r.receipt_path){
+   proofButton.onclick=async()=>{
+    const {data,error}=await db.storage.from(proofBucket).createSignedUrl(r.receipt_path,120);
+    if(error||!data?.signedUrl){setMsg("Não foi possível abrir o comprovante PIX.");return;}
+    window.open(data.signedUrl,"_blank","noopener,noreferrer");
+   };
+  }
+  payment.append(proofButton);
   const actions=cell("");actions.className="registration-action";
   const btn=document.createElement("button");btn.type="button";
   btn.className=r.payment_status==="confirmed"?"undo":"";
@@ -100,6 +114,21 @@ function render(){
   btn.onclick=async()=>{const next=r.payment_status==="confirmed"?"pending":"confirmed";if(!confirm(next==="confirmed"?(r.payment_method==="entrance"?(r.registration_type==="couple"?"Confirma o recebimento de R$ 160,00 pelas duas inscrições na entrada?":"O valor de R$ 100,00 foi recebido na entrada do evento?"):(r.registration_type==="couple"?"Você conferiu os comprovantes dos dois participantes e deseja confirmar ambas as inscrições?":"Você verificou o crédito no Bradesco e deseja confirmar este pagamento?")):"Deseja reverter a confirmação de pagamento?"))return;btn.disabled=true;const {data:{user}}=await db.auth.getUser();const groupIds=r.registration_type==="couple"&&r.couple_id?records.filter(entry=>entry.couple_id===r.couple_id).map(entry=>entry.id):[r.id];
  const {error}=await db.from("event_registrations").update({payment_status:next,confirmed_at:next==="confirmed"?new Date().toISOString():null,confirmed_by:next==="confirmed"?user.id:null}).in("id",groupIds).eq("event_slug",cfg.eventSlug);if(error){setMsg("Não foi possível atualizar. Verifique permissões de administrador.");btn.disabled=false;return}setMsg("Inscrição atualizada.");await load()};
   actions.append(btn);tbody.append(tr);
+  if(r.payment_method==="entrance"){
+   const details=document.createElement("tr");details.className="registration-proof-row";details.hidden=true;
+   const detailsCell=document.createElement("td");detailsCell.colSpan=4;
+   const detailsWrap=document.createElement("div");detailsWrap.className="registration-proof-panel";
+   const info=document.createElement("strong");info.textContent="COMPROVANTE DA PORTARIA — Nº "+r.registration_code+" · "+r.full_name;
+   detailsWrap.append(info);
+   portariaControls(detailsWrap,r);
+   detailsCell.append(detailsWrap);details.append(detailsCell);tbody.append(details);
+   proofButton.setAttribute("aria-expanded","false");
+   proofButton.setAttribute("aria-label","Abrir comprovantes da inscrição "+r.registration_code);
+   proofButton.onclick=()=>{
+    details.hidden=!details.hidden;
+    proofButton.setAttribute("aria-expanded",String(!details.hidden));
+   };
+  }
  }
 }
 async function load(){setMsg("Carregando inscrições...");const {data,error}=await db.from("event_registrations").select("id,created_at,full_name,phone,email,registration_code,payment_status,receipt_path,entrance_receipt_path,payment_method,registration_source,sheet_responsible,registration_type,couple_id,guest_role,amount_cents").eq("event_slug",cfg.eventSlug).order("created_at",{ascending:false}).limit(5000);if(error){setMsg("Acesso negado ou erro ao carregar inscrições. Confirme a autorização do usuário no Supabase.");return}authorizedRows(data);setMsg(records.length>=5000?"Exibindo até 5.000 registros; exporte periodicamente.":"Dados atualizados.")}async function sessionCheck(){const {data:{session}}=await db.auth.getSession();if(!session){login.classList.remove("hidden");dashboard.classList.add("hidden");return}const {data,isError,error}=await db.from("event_admins").select("user_id").eq("user_id",session.user.id).maybeSingle();if(error||!data){await db.auth.signOut();login.classList.remove("hidden");dashboard.classList.add("hidden");loginMsg.textContent="Sua conta não está autorizada para acessar este painel.";return}login.classList.add("hidden");dashboard.classList.remove("hidden");await load()}loginForm.addEventListener("submit",async e=>{e.preventDefault();loginMsg.textContent="Validando acesso...";const f=new FormData(loginForm);const {error}=await db.auth.signInWithPassword({email:String(f.get("email")),password:String(f.get("password"))});if(error){loginMsg.textContent="Credenciais inválidas ou conta sem acesso.";return}loginMsg.textContent="";await sessionCheck()});document.getElementById("logout").onclick=async()=>{await db.auth.signOut();records=[];dashboard.classList.add("hidden");login.classList.remove("hidden")};document.getElementById("reload").onclick=load;document.getElementById("search").oninput=render;document.getElementById("filter").onchange=()=>{activeMetricStatus=document.getElementById("filter").value;updateMetricSelection();render()};
