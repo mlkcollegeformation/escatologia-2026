@@ -47,3 +47,18 @@
 .table-scroll-top::-webkit-scrollbar-thumb,.table-scroll::-webkit-scrollbar-thumb{background:#d5b16b;border-radius:7px;border:2px solid #0d1423}
 .table-scroll-top,.table-scroll{scrollbar-color:#d5b16b #0d1423;scrollbar-width:auto}
 @media(max-width:750px){.table-scroll-hint{font-size:10px;line-height:1.5;flex-wrap:wrap}}
+
+/* Lista administrativa compacta — somente número, nome, pagamento e aprovação */
+.registration-list{width:100%;overflow-x:visible;border:1px solid var(--line);border-radius:5px;background:#101929}
+.registration-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;background:transparent}
+.registration-table th,.registration-table td{padding:13px 12px;vertical-align:middle;overflow-wrap:anywhere;border-bottom:1px solid #ffffff1c}
+.registration-table th:nth-child(1),.registration-table td:nth-child(1){width:9%;white-space:nowrap}
+.registration-table th:nth-child(2),.registration-table td:nth-child(2){width:44%}
+.registration-table th:nth-child(3),.registration-table td:nth-child(3){width:18%}
+.registration-table th:nth-child(4),.registration-table td:nth-child(4){width:29%;text-align:right}
+.registration-table .registration-name{font-weight:600;color:#f5f0e5}
+.registration-table .registration-payment{color:#e1c28c}
+.registration-table .registration-action button{width:100%;max-width:210px;min-height:36px;white-space:normal;line-height:1.25;cursor:pointer}
+.registration-table .registration-action button.undo{color:#cce7d7;border-color:#689d81}
+.registration-table tr:last-child td{border-bottom:none}
+@media(max-width:650px){.registration-table th,.registration-table td{padding:10px 5px;font-size:10px}.registration-table th{font-size:9px;letter-spacing:0}.registration-table th:nth-child(1),.registration-table td:nth-child(1){width:11%}.registration-table th:nth-child(2),.registration-table td:nth-child(2){width:36%}.registration-table th:nth-child(3),.registration-table td:nth-child(3){width:19%}.registration-table th:nth-child(4),.registration-table td:nth-child(4){width:34%}.registration-table .registration-action button{font-size:9px;padding:7px 4px;min-height:38px}}
