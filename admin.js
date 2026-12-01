@@ -247,4 +247,19 @@ async function exportPdf(){
   setMsg("Falha na exportação: "+(err?.message||"tente novamente."));
  }finally{button.disabled=false;button.textContent="EXPORTAR PDF";}
 }
+function initHorizontalTableScroll(){
+ const upper=document.getElementById("registrations-scroll-top");
+ const lower=document.getElementById("registrations-scroll-bottom");
+ const spacer=document.getElementById("registrations-scroll-spacer");
+ const table=lower?.querySelector("table");
+ if(!upper||!lower||!spacer||!table)return;
+ const size=()=>{spacer.style.width=table.scrollWidth+"px";upper.scrollLeft=lower.scrollLeft;};
+ let syncing=false;
+ upper.addEventListener("scroll",()=>{if(syncing)return;syncing=true;lower.scrollLeft=upper.scrollLeft;syncing=false;},{passive:true});
+ lower.addEventListener("scroll",()=>{if(syncing)return;syncing=true;upper.scrollLeft=lower.scrollLeft;syncing=false;},{passive:true});
+ if(typeof ResizeObserver==="function"){new ResizeObserver(size).observe(table);new ResizeObserver(size).observe(lower);}
+ window.addEventListener("resize",size);
+ size();
+}
+initHorizontalTableScroll();
 document.getElementById("export").onclick=exportPdf;sessionCheck()})();
