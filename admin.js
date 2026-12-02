@@ -91,6 +91,16 @@ function render(){
   const cell=(value)=>{const td=document.createElement("td");td.textContent=clean(value);tr.append(td);return td};
   const code=cell(r.registration_code);code.className="registration-code";
   const person=cell(r.full_name);person.className="registration-name";
+  const noteToggle=document.createElement("button");noteToggle.type="button";noteToggle.className="registration-notes-toggle";
+  noteToggle.textContent=r.admin_notes?.trim()?"VER / EDITAR OBS.":"ADICIONAR OBS.";
+  noteToggle.setAttribute("aria-label","Observações internas da inscrição "+r.registration_code);
+  noteToggle.setAttribute("aria-expanded","false");
+  person.append(noteToggle);
+  if(r.admin_notes?.trim()){
+   const notePreview=document.createElement("small");notePreview.className="registration-notes-preview";
+   notePreview.textContent=r.admin_notes;notePreview.title=r.admin_notes;
+   person.append(notePreview);
+  }
   const payment=cell("");payment.className="registration-payment";
   const paymentName=document.createElement("span");
   paymentName.textContent=r.payment_method==="entrance"?"Na entrada":"PIX";
@@ -114,6 +124,40 @@ function render(){
   btn.onclick=async()=>{const next=r.payment_status==="confirmed"?"pending":"confirmed";if(!confirm(next==="confirmed"?(r.payment_method==="entrance"?(r.registration_type==="couple"?"Confirma o recebimento de R$ 160,00 pelas duas inscrições na entrada?":"O valor de R$ 100,00 foi recebido na entrada do evento?"):(r.registration_type==="couple"?"Você conferiu os comprovantes dos dois participantes e deseja confirmar ambas as inscrições?":"Você verificou o crédito no Bradesco e deseja confirmar este pagamento?")):"Deseja reverter a confirmação de pagamento?"))return;btn.disabled=true;const {data:{user}}=await db.auth.getUser();const groupIds=r.registration_type==="couple"&&r.couple_id?records.filter(entry=>entry.couple_id===r.couple_id).map(entry=>entry.id):[r.id];
  const {error}=await db.from("event_registrations").update({payment_status:next,confirmed_at:next==="confirmed"?new Date().toISOString():null,confirmed_by:next==="confirmed"?user.id:null}).in("id",groupIds).eq("event_slug",cfg.eventSlug);if(error){setMsg("Não foi possível atualizar. Verifique permissões de administrador.");btn.disabled=false;return}setMsg("Inscrição atualizada.");await load()};
   actions.append(btn);tbody.append(tr);
+  const noteRow=document.createElement("tr");noteRow.className="registration-notes-row";noteRow.hidden=true;
+  const noteCell=document.createElement("td");noteCell.colSpan=4;
+  const notePanel=document.createElement("div");notePanel.className="registration-notes-panel";
+  const noteLabel=document.createElement("label");noteLabel.textContent="OBSERVAÇÕES INTERNAS — INSCRIÇÃO "+r.registration_code+" · "+r.full_name;
+  const noteInput=document.createElement("textarea");noteInput.rows=3;noteInput.maxLength=1000;
+  noteInput.placeholder="Ex.: Pagamento combinado para 05/12. Acertará o valor na entrada.";
+  noteInput.value=r.admin_notes||"";
+  const noteHint=document.createElement("small");noteHint.textContent="Visível apenas para administradores. Não altera o pagamento nem envia mensagens ao participante.";
+  const noteSave=document.createElement("button");noteSave.type="button";noteSave.className="registration-notes-save";noteSave.textContent="SALVAR OBSERVAÇÃO";
+  noteLabel.append(noteInput);notePanel.append(noteLabel,noteHint,noteSave);noteCell.append(notePanel);noteRow.append(noteCell);tbody.append(noteRow);
+  noteToggle.onclick=()=>{
+   noteRow.hidden=!noteRow.hidden;
+   noteToggle.setAttribute("aria-expanded",String(!noteRow.hidden));
+   if(!noteRow.hidden)noteInput.focus();
+  };
+  noteSave.onclick=async()=>{
+   const value=noteInput.value.trim();
+   if(value.length>1000){setMsg("Observação muito longa. Limite: 1000 caracteres.");return;}
+   noteSave.disabled=true;noteSave.textContent="SALVANDO...";
+   try{
+    const {data,error}=await db.from("event_registrations")
+     .update({admin_notes:value||null})
+     .eq("id",r.id).eq("event_slug",cfg.eventSlug)
+     .select("id,admin_notes").single();
+    if(error||!data){setMsg("Não foi possível salvar a observação. Confirme sua permissão de administrador.");return;}
+    r.admin_notes=data.admin_notes;
+    noteToggle.textContent=value?"VER / EDITAR OBS.":"ADICIONAR OBS.";
+    if(notePreview){notePreview.textContent=value;notePreview.title=value;}
+    else if(value){const preview=document.createElement("small");preview.className="registration-notes-preview";preview.textContent=value;preview.title=value;person.append(preview);}
+    setMsg("Observação salva na inscrição "+r.registration_code+".");
+    noteRow.hidden=true;noteToggle.setAttribute("aria-expanded","false");
+   }catch(_){setMsg("Erro ao salvar a observação. Tente novamente.");}
+   finally{noteSave.disabled=false;noteSave.textContent="SALVAR OBSERVAÇÃO";}
+  };
   if(r.payment_method==="entrance"){
    const details=document.createElement("tr");details.className="registration-proof-row";details.hidden=true;
    const detailsCell=document.createElement("td");detailsCell.colSpan=4;
@@ -131,7 +175,7 @@ function render(){
   }
  }
 }
-async function load(){setMsg("Carregando inscrições...");const {data,error}=await db.from("event_registrations").select("id,created_at,full_name,phone,email,registration_code,payment_status,receipt_path,entrance_receipt_path,payment_method,registration_source,sheet_responsible,registration_type,couple_id,guest_role,amount_cents").eq("event_slug",cfg.eventSlug).order("created_at",{ascending:false}).limit(5000);if(error){setMsg("Acesso negado ou erro ao carregar inscrições. Confirme a autorização do usuário no Supabase.");return}authorizedRows(data);setMsg(records.length>=5000?"Exibindo até 5.000 registros; exporte periodicamente.":"Dados atualizados.")}async function sessionCheck(){const {data:{session}}=await db.auth.getSession();if(!session){login.classList.remove("hidden");dashboard.classList.add("hidden");return}const {data,isError,error}=await db.from("event_admins").select("user_id").eq("user_id",session.user.id).maybeSingle();if(error||!data){await db.auth.signOut();login.classList.remove("hidden");dashboard.classList.add("hidden");loginMsg.textContent="Sua conta não está autorizada para acessar este painel.";return}login.classList.add("hidden");dashboard.classList.remove("hidden");await load()}loginForm.addEventListener("submit",async e=>{e.preventDefault();loginMsg.textContent="Validando acesso...";const f=new FormData(loginForm);const {error}=await db.auth.signInWithPassword({email:String(f.get("email")),password:String(f.get("password"))});if(error){loginMsg.textContent="Credenciais inválidas ou conta sem acesso.";return}loginMsg.textContent="";await sessionCheck()});document.getElementById("logout").onclick=async()=>{await db.auth.signOut();records=[];dashboard.classList.add("hidden");login.classList.remove("hidden")};document.getElementById("reload").onclick=load;document.getElementById("search").oninput=render;document.getElementById("filter").onchange=()=>{activeMetricStatus=document.getElementById("filter").value;updateMetricSelection();render()};
+async function load(){setMsg("Carregando inscrições...");const {data,error}=await db.from("event_registrations").select("id,created_at,full_name,phone,email,registration_code,payment_status,receipt_path,entrance_receipt_path,payment_method,registration_source,sheet_responsible,registration_type,couple_id,guest_role,amount_cents,admin_notes").eq("event_slug",cfg.eventSlug).order("created_at",{ascending:false}).limit(5000);if(error){setMsg("Acesso negado ou erro ao carregar inscrições. Confirme a autorização do usuário no Supabase.");return}authorizedRows(data);setMsg(records.length>=5000?"Exibindo até 5.000 registros; exporte periodicamente.":"Dados atualizados.")}async function sessionCheck(){const {data:{session}}=await db.auth.getSession();if(!session){login.classList.remove("hidden");dashboard.classList.add("hidden");return}const {data,isError,error}=await db.from("event_admins").select("user_id").eq("user_id",session.user.id).maybeSingle();if(error||!data){await db.auth.signOut();login.classList.remove("hidden");dashboard.classList.add("hidden");loginMsg.textContent="Sua conta não está autorizada para acessar este painel.";return}login.classList.add("hidden");dashboard.classList.remove("hidden");await load()}loginForm.addEventListener("submit",async e=>{e.preventDefault();loginMsg.textContent="Validando acesso...";const f=new FormData(loginForm);const {error}=await db.auth.signInWithPassword({email:String(f.get("email")),password:String(f.get("password"))});if(error){loginMsg.textContent="Credenciais inválidas ou conta sem acesso.";return}loginMsg.textContent="";await sessionCheck()});document.getElementById("logout").onclick=async()=>{await db.auth.signOut();records=[];dashboard.classList.add("hidden");login.classList.remove("hidden")};document.getElementById("reload").onclick=load;document.getElementById("search").oninput=render;document.getElementById("filter").onchange=()=>{activeMetricStatus=document.getElementById("filter").value;updateMetricSelection();render()};
 function updateMetricSelection(){
  const status=activeMetricStatus;
  document.querySelectorAll(".metric-filter").forEach(button=>{
