@@ -75,3 +75,17 @@
 .registration-proof-panel .portaria-actions input[type=file]{width:100%;max-width:100%}
 .registration-proof-panel .portaria-actions button{max-width:420px}
 @media(max-width:650px){.registration-table .registration-payment .registration-proof-toggle{padding:5px 4px;font-size:8px}.registration-proof-panel .portaria-actions button{max-width:100%}}
+
+/* Observações internas por inscrição, sem adicionar colunas à tabela */
+.registration-table .registration-name .registration-notes-toggle{display:block;margin-top:7px;width:auto;max-width:100%;min-height:27px;padding:5px 8px;border:1px solid #9c865b;background:#25334a;color:#f1d69d;text-align:left;font-size:9px;line-height:1.35;white-space:normal;cursor:pointer}
+.registration-table .registration-notes-preview{display:block;color:#e2c994;font-size:10px;line-height:1.4;white-space:normal;overflow-wrap:anywhere;margin-top:5px;max-width:45ch}
+.registration-table .registration-notes-row[hidden]{display:none}
+.registration-table .registration-notes-row>td{padding:13px!important;width:auto!important;background:#1a293e;text-align:left!important}
+.registration-notes-panel{display:flex;flex-direction:column;gap:9px;width:100%;max-width:700px}
+.registration-notes-panel label{color:#f3d49b;font-size:11px;line-height:1.6;font-weight:700;letter-spacing:.03em}
+.registration-notes-panel textarea{display:block;box-sizing:border-box;width:100%;min-height:90px;margin-top:7px;padding:12px;background:#0e1929;color:#fff;border:1px solid #596982;border-radius:4px;font:13px Montserrat,Arial,sans-serif;resize:vertical}
+.registration-notes-panel textarea:focus-visible{outline:2px solid #e0b76e}
+.registration-notes-panel small{color:#aebbd0;font-size:10px}
+.registration-table .registration-notes-save{max-width:220px;width:100%;background:#d5b16b;color:#102032;font-weight:700;cursor:pointer}
+.registration-table .registration-notes-save:disabled{opacity:.65;cursor:wait}
+@media(max-width:650px){.registration-table .registration-name .registration-notes-toggle{font-size:8px;padding:5px 4px}.registration-table .registration-notes-preview{font-size:9px}}
