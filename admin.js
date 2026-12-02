@@ -96,8 +96,9 @@ function render(){
   noteToggle.setAttribute("aria-label","Observações internas da inscrição "+r.registration_code);
   noteToggle.setAttribute("aria-expanded","false");
   person.append(noteToggle);
+  let notePreview=null;
   if(r.admin_notes?.trim()){
-   const notePreview=document.createElement("small");notePreview.className="registration-notes-preview";
+   notePreview=document.createElement("small");notePreview.className="registration-notes-preview";
    notePreview.textContent=r.admin_notes;notePreview.title=r.admin_notes;
    person.append(notePreview);
   }
@@ -152,7 +153,7 @@ function render(){
     r.admin_notes=data.admin_notes;
     noteToggle.textContent=value?"VER / EDITAR OBS.":"ADICIONAR OBS.";
     if(notePreview){notePreview.textContent=value;notePreview.title=value;}
-    else if(value){const preview=document.createElement("small");preview.className="registration-notes-preview";preview.textContent=value;preview.title=value;person.append(preview);}
+    else if(value){notePreview=document.createElement("small");notePreview.className="registration-notes-preview";notePreview.textContent=value;notePreview.title=value;person.append(notePreview);}
     setMsg("Observação salva na inscrição "+r.registration_code+".");
     noteRow.hidden=true;noteToggle.setAttribute("aria-expanded","false");
    }catch(_){setMsg("Erro ao salvar a observação. Tente novamente.");}
