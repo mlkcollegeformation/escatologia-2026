@@ -101,3 +101,9 @@
 
 /* Alinha presença diretamente sob o botão de aprovação/reversão */
 .registration-table .registration-action .attendance-button{width:100%;max-width:210px;margin:6px 0 0 auto;box-sizing:border-box;text-align:center}
+
+/* CORREÇÃO DEFINITIVA: ações na mesma pilha com mesma largura e posição */
+.registration-table .registration-action .registration-action-stack{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;max-width:210px;margin-left:auto;margin-right:0;box-sizing:border-box}
+.registration-table .registration-action .registration-action-stack>button,
+.registration-table .registration-action .registration-action-stack>.attendance-button{display:block;width:100%;max-width:none;min-width:0;box-sizing:border-box;margin:0;text-align:center;justify-content:center}
+.registration-table .registration-action .registration-action-stack>.attendance-stamp{text-align:center;margin:0}
