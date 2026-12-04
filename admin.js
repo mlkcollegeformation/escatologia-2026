@@ -126,7 +126,8 @@ function render(){
   btn.setAttribute("aria-label",btn.textContent+" — inscrição "+r.registration_code+" — "+r.full_name);
   btn.onclick=async()=>{const next=r.payment_status==="confirmed"?"pending":"confirmed";if(!confirm(next==="confirmed"?(r.payment_method==="entrance"?(r.registration_type==="couple"?"Confirma o recebimento de R$ 160,00 pelas duas inscrições na entrada?":"O valor de R$ 100,00 foi recebido na entrada do evento?"):(r.registration_type==="couple"?"Você conferiu os comprovantes dos dois participantes e deseja confirmar ambas as inscrições?":"Você verificou o crédito no Bradesco e deseja confirmar este pagamento?")):"Deseja reverter a confirmação de pagamento?"))return;btn.disabled=true;const {data:{user}}=await db.auth.getUser();const groupIds=r.registration_type==="couple"&&r.couple_id?records.filter(entry=>entry.couple_id===r.couple_id).map(entry=>entry.id):[r.id];
  const {error}=await db.from("event_registrations").update({payment_status:next,confirmed_at:next==="confirmed"?new Date().toISOString():null,confirmed_by:next==="confirmed"?user.id:null}).in("id",groupIds).eq("event_slug",cfg.eventSlug);if(error){setMsg("Não foi possível atualizar. Verifique permissões de administrador.");btn.disabled=false;return}setMsg("Inscrição atualizada.");await load()};
-  actions.append(btn);
+  const actionStack=document.createElement("div");actionStack.className="registration-action-stack";
+  actionStack.append(btn);
   const attendanceBtn=document.createElement("button");
   attendanceBtn.type="button";
   attendanceBtn.className="attendance-button"+(r.attendance_at?" attendance-revert":"");
@@ -153,12 +154,13 @@ function render(){
    }catch(_){setMsg("Não foi possível registrar a presença. Confira a conexão.");}
    finally{attendanceBtn.disabled=false;attendanceBtn.textContent=alreadyPresent?"DESFAZER PRESENÇA":"CONFIRMAR PRESENÇA";}
   };
-  actions.append(attendanceBtn);
+  actionStack.append(attendanceBtn);
   if(r.attendance_at){
    const arrival=document.createElement("small");arrival.className="attendance-stamp";
    arrival.textContent="CHEGOU: "+niceDate(r.attendance_at);
-   actions.append(arrival);
+   actionStack.append(arrival);
   }
+  actions.append(actionStack);
   tbody.append(tr);
   const noteRow=document.createElement("tr");noteRow.className="registration-notes-row";noteRow.hidden=true;
   const noteCell=document.createElement("td");noteCell.colSpan=4;
