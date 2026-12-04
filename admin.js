@@ -1,5 +1,6 @@
 (()=>{"use strict";const cfg=window.EVENT_CONFIG;const login=document.getElementById("login-section"),dashboard=document.getElementById("dashboard"),loginForm=document.getElementById("login-form"),loginMsg=document.getElementById("login-message"),dashboardMsg=document.getElementById("dashboard-message");let db=null,records=[];const fmt=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});const niceDate=v=>new Date(v).toLocaleString("pt-BR");const setMsg=(s)=>dashboardMsg.textContent=s;const clean=s=>String(s??"");if(cfg?.supabaseUrl&&cfg?.supabaseAnonKey&&window.supabase){db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey)}else{loginMsg.textContent="Painel ainda não configurado. Conecte o Supabase no arquivo config.js.";loginForm.querySelector("button").disabled=true;return}function authorizedRows(rows){records=rows??[];const total=records.length,confirmed=records.filter(r=>r.payment_status==="confirmed").length;document.getElementById("total").textContent=total;document.getElementById("confirmed").textContent=confirmed;document.getElementById("pending").textContent=total-confirmed;
-document.getElementById("guest-total").textContent=records.filter(r=>r.guest_role==="guest").length;document.getElementById("revenue").textContent=fmt.format(records.filter(r=>r.payment_status==="confirmed").reduce((total,r)=>total+(r.amount_cents??10000),0)/100);render()}
+document.getElementById("guest-total").textContent=records.filter(r=>r.guest_role==="guest").length;
+document.getElementById("attendance-total").textContent=records.filter(r=>r.attendance_at!=null).length;document.getElementById("revenue").textContent=fmt.format(records.filter(r=>r.payment_status==="confirmed").reduce((total,r)=>total+(r.amount_cents??10000),0)/100);render()}
 const proofBucket="escatologia-comprovantes";
 const portariaMimes={"application/pdf":"pdf","image/png":"png","image/jpeg":"jpg","image/webp":"webp"};
 function whatsappNumber(value){const digits=clean(value).replace(/\D/g,"");if(digits.length===11||digits.length===10)return "55"+digits;if(digits.startsWith("55")&&digits.length>=12&&digits.length<=13)return digits;return null}
@@ -77,11 +78,12 @@ function renderResponsibleTabs(){
 }
 function render(){
  renderResponsibleTabs();
- const query=document.getElementById("search").value.trim().toLowerCase(),filter=document.getElementById("filter").value;
+ const query=document.getElementById("search").value.trim().toLowerCase(),filter=document.getElementById("filter").value,attendanceFilter=document.getElementById("attendance-filter").value;
  const visible=records.filter(r=>
   (activeMetricStatus!=="guest"||r.guest_role==="holder"||r.guest_role==="guest")&&
   (activeResponsible==="all"||(r.registration_source==="sheet"&&responsibleKey(r.sheet_responsible)===activeResponsible))&&
   (filter==="all"||r.payment_status===filter)&&
+  (attendanceFilter==="all"||(attendanceFilter==="present"&&r.attendance_at!=null)||(attendanceFilter==="absent"&&r.attendance_at==null))&&
   [r.full_name,r.phone,r.registration_code,r.email,r.sheet_responsible].some(s=>clean(s).toLowerCase().includes(query))
  );
  const tbody=document.getElementById("registrations");tbody.replaceChildren();
@@ -124,7 +126,40 @@ function render(){
   btn.setAttribute("aria-label",btn.textContent+" — inscrição "+r.registration_code+" — "+r.full_name);
   btn.onclick=async()=>{const next=r.payment_status==="confirmed"?"pending":"confirmed";if(!confirm(next==="confirmed"?(r.payment_method==="entrance"?(r.registration_type==="couple"?"Confirma o recebimento de R$ 160,00 pelas duas inscrições na entrada?":"O valor de R$ 100,00 foi recebido na entrada do evento?"):(r.registration_type==="couple"?"Você conferiu os comprovantes dos dois participantes e deseja confirmar ambas as inscrições?":"Você verificou o crédito no Bradesco e deseja confirmar este pagamento?")):"Deseja reverter a confirmação de pagamento?"))return;btn.disabled=true;const {data:{user}}=await db.auth.getUser();const groupIds=r.registration_type==="couple"&&r.couple_id?records.filter(entry=>entry.couple_id===r.couple_id).map(entry=>entry.id):[r.id];
  const {error}=await db.from("event_registrations").update({payment_status:next,confirmed_at:next==="confirmed"?new Date().toISOString():null,confirmed_by:next==="confirmed"?user.id:null}).in("id",groupIds).eq("event_slug",cfg.eventSlug);if(error){setMsg("Não foi possível atualizar. Verifique permissões de administrador.");btn.disabled=false;return}setMsg("Inscrição atualizada.");await load()};
-  actions.append(btn);tbody.append(tr);
+  actions.append(btn);
+  const attendanceBtn=document.createElement("button");
+  attendanceBtn.type="button";
+  attendanceBtn.className="attendance-button"+(r.attendance_at?" attendance-revert":"");
+  attendanceBtn.textContent=r.attendance_at?"DESFAZER PRESENÇA":"CONFIRMAR PRESENÇA";
+  attendanceBtn.setAttribute("aria-label",attendanceBtn.textContent+" — inscrição "+r.registration_code+" — "+r.full_name);
+  attendanceBtn.onclick=async()=>{
+   const alreadyPresent=Boolean(r.attendance_at);
+   const question=alreadyPresent
+    ?"Deseja desfazer a presença de "+r.full_name+" (inscrição "+r.registration_code+")?"
+    :"Confirmar que "+r.full_name+" (inscrição "+r.registration_code+") chegou ao evento? Esta ação não confirma o pagamento.";
+   if(!confirm(question))return;
+   attendanceBtn.disabled=true;
+   attendanceBtn.textContent=alreadyPresent?"DESFAZENDO...":"CONFIRMANDO...";
+   try{
+    let request=db.from("event_registrations")
+     .update({attendance_at:alreadyPresent?null:new Date().toISOString()})
+     .eq("id",r.id).eq("event_slug",cfg.eventSlug);
+    request=alreadyPresent?request.not("attendance_at","is",null):request.is("attendance_at",null);
+    const {data,error}=await request.select("id,attendance_at");
+    if(error){setMsg("Erro ao atualizar a presença: "+error.message);return;}
+    if(!data?.length){setMsg("A presença já foi alterada por outro administrador. Atualizando a lista...");await load();return;}
+    setMsg(alreadyPresent?"Presença desfeita para "+r.full_name+".":"Presença confirmada: "+r.full_name+".");
+    await load();
+   }catch(_){setMsg("Não foi possível registrar a presença. Confira a conexão.");}
+   finally{attendanceBtn.disabled=false;attendanceBtn.textContent=alreadyPresent?"DESFAZER PRESENÇA":"CONFIRMAR PRESENÇA";}
+  };
+  actions.append(attendanceBtn);
+  if(r.attendance_at){
+   const arrival=document.createElement("small");arrival.className="attendance-stamp";
+   arrival.textContent="CHEGOU: "+niceDate(r.attendance_at);
+   actions.append(arrival);
+  }
+  tbody.append(tr);
   const noteRow=document.createElement("tr");noteRow.className="registration-notes-row";noteRow.hidden=true;
   const noteCell=document.createElement("td");noteCell.colSpan=4;
   const notePanel=document.createElement("div");notePanel.className="registration-notes-panel";
@@ -176,7 +211,7 @@ function render(){
   }
  }
 }
-async function load(){setMsg("Carregando inscrições...");const {data,error}=await db.from("event_registrations").select("id,created_at,full_name,phone,email,registration_code,payment_status,receipt_path,entrance_receipt_path,payment_method,registration_source,sheet_responsible,registration_type,couple_id,guest_role,amount_cents,admin_notes").eq("event_slug",cfg.eventSlug).order("created_at",{ascending:false}).limit(5000);if(error){setMsg("Acesso negado ou erro ao carregar inscrições. Confirme a autorização do usuário no Supabase.");return}authorizedRows(data);setMsg(records.length>=5000?"Exibindo até 5.000 registros; exporte periodicamente.":"Dados atualizados.")}async function sessionCheck(){const {data:{session}}=await db.auth.getSession();if(!session){login.classList.remove("hidden");dashboard.classList.add("hidden");return}const {data,isError,error}=await db.from("event_admins").select("user_id").eq("user_id",session.user.id).maybeSingle();if(error||!data){await db.auth.signOut();login.classList.remove("hidden");dashboard.classList.add("hidden");loginMsg.textContent="Sua conta não está autorizada para acessar este painel.";return}login.classList.add("hidden");dashboard.classList.remove("hidden");await load()}loginForm.addEventListener("submit",async e=>{e.preventDefault();loginMsg.textContent="Validando acesso...";const f=new FormData(loginForm);const {error}=await db.auth.signInWithPassword({email:String(f.get("email")),password:String(f.get("password"))});if(error){loginMsg.textContent="Credenciais inválidas ou conta sem acesso.";return}loginMsg.textContent="";await sessionCheck()});document.getElementById("logout").onclick=async()=>{await db.auth.signOut();records=[];dashboard.classList.add("hidden");login.classList.remove("hidden")};document.getElementById("reload").onclick=load;document.getElementById("search").oninput=render;document.getElementById("filter").onchange=()=>{activeMetricStatus=document.getElementById("filter").value;updateMetricSelection();render()};
+async function load(){setMsg("Carregando inscrições...");const {data,error}=await db.from("event_registrations").select("id,created_at,full_name,phone,email,registration_code,payment_status,receipt_path,entrance_receipt_path,payment_method,registration_source,sheet_responsible,registration_type,couple_id,guest_role,amount_cents,admin_notes,attendance_at,attendance_by").eq("event_slug",cfg.eventSlug).order("created_at",{ascending:false}).limit(5000);if(error){setMsg("Acesso negado ou erro ao carregar inscrições. Confirme a autorização do usuário no Supabase.");return}authorizedRows(data);setMsg(records.length>=5000?"Exibindo até 5.000 registros; exporte periodicamente.":"Dados atualizados.")}async function sessionCheck(){const {data:{session}}=await db.auth.getSession();if(!session){login.classList.remove("hidden");dashboard.classList.add("hidden");return}const {data,isError,error}=await db.from("event_admins").select("user_id").eq("user_id",session.user.id).maybeSingle();if(error||!data){await db.auth.signOut();login.classList.remove("hidden");dashboard.classList.add("hidden");loginMsg.textContent="Sua conta não está autorizada para acessar este painel.";return}login.classList.add("hidden");dashboard.classList.remove("hidden");await load()}loginForm.addEventListener("submit",async e=>{e.preventDefault();loginMsg.textContent="Validando acesso...";const f=new FormData(loginForm);const {error}=await db.auth.signInWithPassword({email:String(f.get("email")),password:String(f.get("password"))});if(error){loginMsg.textContent="Credenciais inválidas ou conta sem acesso.";return}loginMsg.textContent="";await sessionCheck()});document.getElementById("logout").onclick=async()=>{await db.auth.signOut();records=[];dashboard.classList.add("hidden");login.classList.remove("hidden")};document.getElementById("reload").onclick=load;document.getElementById("search").oninput=render;document.getElementById("attendance-filter").onchange=render;document.getElementById("filter").onchange=()=>{activeMetricStatus=document.getElementById("filter").value;updateMetricSelection();render()};
 function updateMetricSelection(){
  const status=activeMetricStatus;
  document.querySelectorAll(".metric-filter").forEach(button=>{
