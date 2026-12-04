@@ -89,3 +89,12 @@
 .registration-table .registration-notes-save{max-width:220px;width:100%;background:#d5b16b;color:#102032;font-weight:700;cursor:pointer}
 .registration-table .registration-notes-save:disabled{opacity:.65;cursor:wait}
 @media(max-width:650px){.registration-table .registration-name .registration-notes-toggle{font-size:8px;padding:5px 4px}.registration-table .registration-notes-preview{font-size:9px}}
+
+/* Check-in dos participantes: presença independente do pagamento */
+.metrics>.metric-attendance small{display:block;color:#d6d0c0;font-size:10px;margin-top:8px;line-height:1.4}
+.registration-table .registration-action .attendance-button{display:block;margin-top:6px;background:#236849;color:#fff;border:1px solid #6daf8b;max-width:210px;min-height:36px;font-size:10px;cursor:pointer}
+.registration-table .registration-action .attendance-button:hover{background:#2b805a}
+.registration-table .registration-action .attendance-revert{background:#233b35;color:#c1ebd1;border-color:#557f64}
+.registration-table .registration-action .attendance-revert:hover{background:#315449}
+.registration-table .registration-action .attendance-stamp{display:block;color:#a4f0cf;font-weight:700;font-size:9px;margin-top:6px;line-height:1.4;overflow-wrap:anywhere}
+@media(max-width:650px){.registration-table .registration-action .attendance-button{font-size:9px;padding:6px 4px;min-height:38px}.registration-table .registration-action .attendance-stamp{font-size:8px}}
